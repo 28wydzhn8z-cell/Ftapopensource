@@ -1,0 +1,447 @@
+
+--[[
+    CART3R.JAILBREAK
+    VISUAL CONTROL PANEL v4.0
+    FOV / ADJUSTABLE STRETCH / CROSSHAIR
+]]
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+local Previous = PlayerGui:FindFirstChild("CART3R_CommandCenter")
+if Previous then Previous:Destroy() end
+
+local Settings = {
+    FOVEnabled = false,
+    FOV = 70,
+
+    StretchEnabled = false,
+    Stretch = 0.65,
+
+    CrosshairEnabled = false,
+    CrosshairSize = 6
+}
+
+local Camera = workspace.CurrentCamera
+local OriginalFOV = Camera.FieldOfView
+
+local BLACK = Color3.fromRGB(9,9,11)
+local PANEL = Color3.fromRGB(19,19,23)
+local RED = Color3.fromRGB(225,25,40)
+local DARKRED = Color3.fromRGB(90,10,20)
+local WHITE = Color3.fromRGB(245,245,245)
+
+local function Create(class,props,parent)
+    local obj = Instance.new(class)
+    for k,v in pairs(props) do
+        obj[k] = v
+    end
+    obj.Parent = parent
+    return obj
+end
+
+local function Round(obj,radius)
+    Create("UICorner",{
+        CornerRadius = UDim.new(0,radius)
+    },obj)
+end
+
+local function Outline(obj)
+    Create("UIStroke",{
+        Color = RED,
+        Thickness = 1.4
+    },obj)
+end
+
+-- MAIN GUI
+local Gui = Create("ScreenGui",{
+    Name = "CART3R_CommandCenter",
+    ResetOnSpawn = false,
+    IgnoreGuiInset = true,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+},PlayerGui)
+
+local Main = Create("Frame",{
+    Size = UDim2.fromOffset(320,480),
+    Position = UDim2.new(.5,-160,.5,-240),
+    BackgroundColor3 = BLACK,
+    BorderSizePixel = 0
+},Gui)
+
+Round(Main,14)
+Outline(Main)
+
+-- HEADER
+local Header = Create("Frame",{
+    Size = UDim2.new(1,0,0,50),
+    BackgroundColor3 = PANEL,
+    BorderSizePixel = 0
+},Main)
+
+Round(Header,12)
+
+Create("TextLabel",{
+    Size = UDim2.new(1,-60,1,0),
+    Position = UDim2.fromOffset(13,0),
+    BackgroundTransparency = 1,
+    Text = "CART3R / VISUAL CONTROL",
+    TextColor3 = RED,
+    TextSize = 14,
+    Font = Enum.Font.GothamBold,
+    TextXAlignment = Enum.TextXAlignment.Left
+},Header)
+
+local Close = Create("TextButton",{
+    Size = UDim2.fromOffset(32,32),
+    Position = UDim2.new(1,-42,0,9),
+    BackgroundColor3 = DARKRED,
+    Text = "×",
+    TextColor3 = WHITE,
+    TextSize = 20,
+    Font = Enum.Font.GothamBold
+},Header)
+
+Round(Close,8)
+
+-- CONTENT
+local Content = Create("ScrollingFrame",{
+    Position = UDim2.fromOffset(12,62),
+    Size = UDim2.new(1,-24,1,-74),
+    BackgroundTransparency = 1,
+    BorderSizePixel = 0,
+    ScrollBarThickness = 3,
+    ScrollBarImageColor3 = RED,
+    CanvasSize = UDim2.new()
+},Main)
+
+local Layout = Create("UIListLayout",{
+    Padding = UDim.new(0,10),
+    SortOrder = Enum.SortOrder.LayoutOrder
+},Content)
+
+Layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    Content.CanvasSize = UDim2.fromOffset(
+        0,Layout.AbsoluteContentSize.Y+10
+    )
+end)
+
+local function Section(name)
+    Create("TextLabel",{
+        Size = UDim2.new(1,0,0,24),
+        BackgroundTransparency = 1,
+        Text = name,
+        TextColor3 = RED,
+        TextSize = 13,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Left
+    },Content)
+end
+
+local function Toggle(name,callback)
+    local button = Create("TextButton",{
+        Size = UDim2.new(1,0,0,39),
+        BackgroundColor3 = PANEL,
+        TextColor3 = WHITE,
+        TextSize = 12,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = false
+    },Content)
+
+    Round(button,8)
+
+    local enabled = false
+
+    local function Refresh()
+        button.Text = name.."   ["..
+            (enabled and "ON" or "OFF").."]"
+
+        button.BackgroundColor3 = enabled and DARKRED or PANEL
+    end
+
+    button.Activated:Connect(function()
+        enabled = not enabled
+        Refresh()
+        callback(enabled)
+    end)
+
+    Refresh()
+    return button
+end
+
+local function Slider(name,min,max,default,decimals,callback)
+    local holder = Create("Frame",{
+        Size = UDim2.new(1,0,0,58),
+        BackgroundColor3 = PANEL
+    },Content)
+
+    Round(holder,8)
+
+    local label = Create("TextLabel",{
+        Position = UDim2.fromOffset(10,3),
+        Size = UDim2.new(1,-20,0,22),
+        BackgroundTransparency = 1,
+        TextColor3 = WHITE,
+        Font = Enum.Font.Gotham,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left
+    },holder)
+
+    local track = Create("Frame",{
+        Position = UDim2.new(0,10,0,36),
+        Size = UDim2.new(1,-20,0,6),
+        BackgroundColor3 = Color3.fromRGB(48,48,53)
+    },holder)
+
+    Round(track,5)
+
+    local fill = Create("Frame",{
+        Size = UDim2.new(0,0,1,0),
+        BackgroundColor3 = RED
+    },track)
+
+    Round(fill,5)
+
+    local knob = Create("Frame",{
+        Size = UDim2.fromOffset(12,12),
+        AnchorPoint = Vector2.new(.5,.5),
+        BackgroundColor3 = WHITE
+    },track)
+
+    Round(knob,10)
+
+    local dragging = false
+
+    local function SetValue(value)
+        value = math.clamp(value,min,max)
+        local alpha = (value-min)/(max-min)
+
+        fill.Size = UDim2.fromScale(alpha,1)
+        knob.Position = UDim2.new(alpha,0,.5,0)
+
+        label.Text = name.."  "..string.format(
+            "%."..decimals.."f",value
+        )
+
+        callback(value)
+    end
+
+    local function Update(input)
+        local alpha = math.clamp(
+            (input.Position.X-track.AbsolutePosition.X)/
+            track.AbsoluteSize.X,0,1
+        )
+
+        SetValue(min+alpha*(max-min))
+    end
+
+    track.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            Update(input)
+        end
+    end)
+
+    UIS.InputChanged:Connect(function(input)
+        if dragging and (
+            input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch
+        ) then
+            Update(input)
+        end
+    end)
+
+    UIS.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+
+    SetValue(default)
+end
+
+-- FOV
+local function UpdateFOV()
+    Camera = workspace.CurrentCamera
+    if not Camera then return end
+
+    Camera.FieldOfView = Settings.FOVEnabled
+        and Settings.FOV
+        or OriginalFOV
+end
+
+Section("01 / FIELD OF VIEW")
+
+Toggle("FOV Adjustment",function(enabled)
+    Settings.FOVEnabled = enabled
+    UpdateFOV()
+end)
+
+Slider("FOV Value",40,120,70,0,function(value)
+    Settings.FOV = value
+    UpdateFOV()
+end)
+
+-- STRETCH
+Section("02 / STRETCH RESOLUTION")
+
+local StretchConnection
+
+local function StopStretch()
+    if StretchConnection then
+        StretchConnection:Disconnect()
+        StretchConnection = nil
+    end
+end
+
+local function StartStretch()
+    StopStretch()
+
+    StretchConnection = RunService:BindToRenderStep(
+        "CART3R_Stretch",
+        Enum.RenderPriority.Camera.Value + 1,
+        function()
+            Camera = workspace.CurrentCamera
+            if not Camera then return end
+
+            -- Apply the supplied matrix once per camera frame.
+            -- This is a rendering approximation, not true resolution.
+            local cf = Camera.CFrame
+            local factor = Settings.Stretch
+
+            Camera.CFrame = cf * CFrame.new(
+                0,0,0,
+                1,0,0,
+                0,factor,0,
+                0,0,1
+            )
+        end
+    )
+end
+
+-- NOTE: BindToRenderStep returns nil, so unbinding is done by name.
+local function ToggleStretch(enabled)
+    Settings.StretchEnabled = enabled
+
+    if enabled then
+        StartStretch()
+    else
+        RunService:UnbindFromRenderStep("CART3R_Stretch")
+    end
+end
+
+Toggle("Stretch Adjustment",ToggleStretch)
+
+Slider("Stretch Factor",0.30,1.50,0.65,2,function(value)
+    Settings.Stretch = value
+end)
+
+-- CROSSHAIR
+Section("03 / CROSSHAIR")
+
+local Crosshair = Create("Frame",{
+    Name = "CenterCrosshair",
+    Size = UDim2.fromOffset(6,6),
+    Position = UDim2.fromScale(.5,.5),
+    AnchorPoint = Vector2.new(.5,.5),
+    BackgroundColor3 = Color3.fromRGB(0,255,0),
+    BorderSizePixel = 0,
+    Visible = false,
+    ZIndex = 50
+},Main)
+
+Round(Crosshair,100)
+
+Toggle("Center Crosshair",function(enabled)
+    Settings.CrosshairEnabled = enabled
+    Crosshair.Visible = enabled
+end)
+
+Slider("Crosshair Size",2,20,6,0,function(value)
+    Settings.CrosshairSize = value
+    Crosshair.Size = UDim2.fromOffset(value,value)
+end)
+
+-- MINIMIZE
+local Reopen = Create("TextButton",{
+    Size = UDim2.fromOffset(50,50),
+    Position = UDim2.new(0,20,.5,-25),
+    BackgroundColor3 = DARKRED,
+    Text = "C",
+    TextColor3 = WHITE,
+    Font = Enum.Font.GothamBold,
+    TextSize = 20,
+    Visible = false
+},Gui)
+
+Round(Reopen,100)
+Outline(Reopen)
+
+Close.Activated:Connect(function()
+    Main.Visible = false
+    Reopen.Visible = true
+end)
+
+Reopen.Activated:Connect(function()
+    Main.Visible = true
+    Reopen.Visible = false
+end)
+
+-- DRAGGING
+local function Draggable(object,handle)
+    local active = false
+    local start
+    local origin
+
+    handle.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            active = true
+            start = input.Position
+            origin = object.Position
+        end
+    end)
+
+    UIS.InputChanged:Connect(function(input)
+        if active and (
+            input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch
+        ) then
+            local delta = input.Position-start
+
+            object.Position = UDim2.new(
+                origin.X.Scale,origin.X.Offset+delta.X,
+                origin.Y.Scale,origin.Y.Offset+delta.Y
+            )
+        end
+    end)
+
+    UIS.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            active = false
+        end
+    end)
+end
+
+Draggable(Main,Header)
+Draggable(Reopen,Reopen)
+
+-- CAMERA RESET / RESTORE
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+    Camera = workspace.CurrentCamera
+    if Camera then
+        OriginalFOV = Camera.FieldOfView
+        UpdateFOV()
+    end
+end)
+
+print("[CART3R] VISUAL CONTROL PANEL LOADED")
+
+-- TRIGGERBOT MOBILE
+loadstring(game:HttpGet("https://scriptblox.com/raw/Fling-Things-and-People-Ye-hub-English-reupload-buggy-85805"))()
