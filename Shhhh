@@ -42,7 +42,7 @@ if game.PlaceId == 6961824067 then
 
         local success, err = pcall(function()
             loadstring(game:HttpGet(
-                "https://scriptblox.com/raw/Fling-Things-and-People-Ye-hub-English-reupload-buggy-85805"
+                "https://raw.githubusercontent.com/currsedx7/vexity.wtf/refs/heads/main/Main"
             ))()
         end)
 
